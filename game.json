@@ -1,0 +1,60 @@
+{
+  "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
+  "title": "City Shield",
+  "description": "Tap the night sky to launch interceptors and protect six cities from waves of falling missiles. A classic arcade defense game, free in your browser.",
+  "about": "City Shield is a tense arcade defense game set over a quiet city at night. Six neighbourhoods lie along the ground, protected by three missile bases, and wave after wave of enemy missiles streaks down from the dark sky towards them.\n\nTap or click anywhere in the sky to launch an interceptor from the nearest base that still has ammunition. When it reaches the spot you chose it bursts into a glowing ball of fire, and any incoming missile that touches the blast is destroyed. Because the interceptors take a moment to fly, the trick is to aim ahead of the missiles, where they are going to be, and to catch several at once with a single blast. Later waves are faster and some missiles split into several warheads halfway down.\n\nEach base holds ten interceptors per wave, and the middle base fires faster. Surviving cities and unused ammunition give a bonus at the end of every wave, and every 10,000 points a destroyed city is rebuilt. The game ends when the last city falls.",
+  "howToPlay": "Tap or click in the sky to fire an interceptor at that spot. Its explosion destroys missiles that fly into it. Protect your cities and bases until the wave ends. You score for every missile stopped, plus a bonus for surviving cities and leftover ammo.",
+  "controls": [
+    {
+      "input": "Tap / Click",
+      "action": "Fire an interceptor at that point"
+    },
+    {
+      "input": "Space",
+      "action": "Fire at the mouse pointer"
+    },
+    {
+      "input": "Esc / P",
+      "action": "Pause"
+    }
+  ],
+  "tips": [
+    "Aim ahead of the missiles, not at them.",
+    "One well-placed blast can stop a whole group of missiles.",
+    "Save some ammo for the end of the wave, when the fastest missiles arrive.",
+    "The middle base fires the fastest interceptors."
+  ],
+  "faq": [
+    {
+      "question": "Is City Shield free to play?",
+      "answer": "Yes. City Shield is free and runs in your browser with no download or account."
+    },
+    {
+      "question": "Can destroyed cities come back?",
+      "answer": "Yes. Every 10,000 points one destroyed city is rebuilt at the end of a wave."
+    },
+    {
+      "question": "Why can't I fire?",
+      "answer": "Every base has ten interceptors per wave. If they are empty or destroyed, you have to wait for the next wave."
+    }
+  ],
+  "category": "Arcade",
+  "tags": [
+    "city shield",
+    "missile defense",
+    "arcade",
+    "retro",
+    "action"
+  ],
+  "author": "PewPlay",
+  "playMode": "SinglePlayer",
+  "orientation": "any",
+  "cover": "cover.jpg",
+  "screenshots": [
+    "screenshots/1.jpg",
+    "screenshots/2.jpg",
+    "screenshots/3.jpg"
+  ],
+  "added": "2026-12-01",
+  "draft": false
+}

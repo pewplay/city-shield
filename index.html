@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>City Shield</title>
+  <link rel="stylesheet" href="style.css">
+  <style>:root { --bg: #070b1c; --accent: #ff6a3d; }</style>
+</head>
+<body>
+  <main id="game-container">
+    <canvas id="game" aria-label="City Shield game area"></canvas>
+
+    <div class="topbar">
+      <button id="pause-btn" class="icon-btn" type="button" aria-label="Pause"></button>
+      <button id="mute-btn" class="icon-btn" type="button" aria-label="Mute"></button>
+    </div>
+
+    <!-- Menu / pausa / fine partita -->
+    <div id="overlay" class="overlay">
+      <div class="overlay-content">
+        <h1 id="overlay-title"></h1>
+        <p id="overlay-text"></p>
+        <div id="overlay-choices"></div>
+        <div id="overlay-buttons"></div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Percorsi SEMPRE relativi: il gioco viene pubblicato in /<nome-repo>/play/ -->
+  <script>window.PP_INFO = {"howToPlay": "Tap or click in the sky to fire an interceptor at that spot. Its explosion destroys missiles that fly into it. Protect your cities and bases until the wave ends. You score for every missile stopped, plus a bonus for surviving cities and leftover ammo.", "controls": [{"input": "Tap / Click", "action": "Fire an interceptor at that point"}, {"input": "Space", "action": "Fire at the mouse pointer"}, {"input": "Esc / P", "action": "Pause"}], "tips": ["Aim ahead of the missiles, not at them.", "One well-placed blast can stop a whole group of missiles.", "Save some ammo for the end of the wave, when the fastest missiles arrive.", "The middle base fires the fastest interceptors."]};</script>
+  <script src="kit.js"></script>
+  <script src="art.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>
