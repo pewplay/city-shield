@@ -1,36 +1,96 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
+  <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#070b1c">
   <title>City Shield</title>
+  <script src="ui/pewplay-theme.js"></script>
+  <link rel="stylesheet" href="ui/pewplay-ui.css">
   <link rel="stylesheet" href="style.css">
-  <style>:root { --bg: #070b1c; --accent: #ff6a3d; }</style>
 </head>
 <body>
-  <main id="game-container">
-    <canvas id="game" aria-label="City Shield game area"></canvas>
+  <!-- Original PewPlay city mark: six lit neighbourhoods and a base
+       under a ring blast, with a diamond-marked splitter missile. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-city" viewBox="0 0 100 100">
+        <rect width="100" height="100" rx="20" fill="#141a3e"/>
+        <circle cx="50" cy="34" r="17" fill="#ffd27a" opacity=".9"/>
+        <circle cx="50" cy="34" r="24" fill="none" stroke="#7cc8ff" stroke-width="2.5" stroke-dasharray="5 4"/>
+        <path d="M14 6l14 22M86 4L72 26" stroke="#ff8a5a" stroke-width="3" stroke-linecap="round"/>
+        <path d="M78 22l4 6-4 6-4-6z" fill="#ffd27a"/>
+        <rect y="78" width="100" height="22" fill="#241a30"/>
+        <path d="M8 78V62h10v16M22 78V56h11v22M66 78V58h11v20M81 78V64h10v14" fill="#2c3656"/>
+        <path d="M12 67h3M26 62h3M26 69h3M70 64h3M85 69h3" stroke="#ffd77a" stroke-width="2.5"/>
+        <path d="M38 78l6-9h12l6 9z" fill="#5a4a3a"/>
+        <circle cx="50" cy="67" r="4" fill="#9aa4b0"/>
+      </symbol>
+    </defs>
+  </svg>
 
-    <div class="topbar">
-      <button id="pause-btn" class="icon-btn" type="button" aria-label="Pause"></button>
-      <button id="mute-btn" class="icon-btn" type="button" aria-label="Mute"></button>
+  <main id="app">
+    <canvas id="game" role="img" aria-label="Night sky over six cities and three missile bases. Tap or click the sky to launch an interceptor whose blast stops incoming missiles. Diamond-marked missiles split in two halfway down."></canvas>
+    <p id="sr-status" class="sr-only" aria-live="polite"></p>
+
+    <div id="corner" class="hidden">
+      <button id="btn-pause" class="pp-iconbtn" type="button" aria-label="Pause">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+      </button>
+      <button id="btn-sound" class="pp-iconbtn" type="button" aria-label="Sound on" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
     </div>
 
-    <!-- Menu / pausa / fine partita -->
-    <div id="overlay" class="overlay">
-      <div class="overlay-content">
-        <h1 id="overlay-title"></h1>
-        <p id="overlay-text"></p>
-        <div id="overlay-choices"></div>
-        <div id="overlay-buttons"></div>
+    <section id="start" class="pp-start" aria-labelledby="start-title">
+      <div class="pp-start-inner">
+        <header class="pp-start-head">
+          <svg class="pp-icon" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-city"/></svg>
+          <div>
+            <h1 id="start-title" class="pp-start-title">City Shield</h1>
+            <p class="pp-start-lead">Missiles are raining on six sleeping cities. Tap the sky to launch interceptors — aim ahead, and let one blast stop a whole group.</p>
+          </div>
+        </header>
+        <div class="pp-modes">
+          <article class="pp-mode">
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#cfd8f2"/><circle cx="80" cy="30" r="19" fill="#ffd27a"/><circle cx="80" cy="30" r="27" fill="none" stroke="#2a7fc9" stroke-width="2.5" stroke-dasharray="5 4"/><path d="M30 4l18 24M130 2L112 26" stroke="#e85a2c" stroke-width="3" stroke-linecap="round"/><rect y="70" width="160" height="20" fill="#4a3a52"/><path d="M14 70V52h14v18M36 70V46h15v24M108 70V48h15v22M131 70V55h14v15" fill="#3a4668"/><path d="M64 70l8-11h16l8 11z" fill="#6a563f"/><circle cx="80" cy="57" r="4.5" fill="#9aa4b0"/><rect x="8" y="8" width="58" height="16" rx="8" fill="#161622"/><text x="37" y="19.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" font-weight="800" fill="#fff">GENTLE</text></svg>
+            <h2 class="pp-mode-title">Gentle</h2>
+            <p class="pp-mode-text">Slower missiles, 12 interceptors per base and bigger blasts. Splitters arrive later.</p>
+            <button id="btn-gentle" class="pp-btn primary" type="button">Defend</button>
+          </article>
+          <article class="pp-mode">
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#141a3e"/><circle cx="72" cy="32" r="16" fill="#ffd27a"/><circle cx="72" cy="32" r="23" fill="none" stroke="#7cc8ff" stroke-width="2.5" stroke-dasharray="5 4"/><path d="M18 2l24 30M96 0l-8 18M140 4l-18 26" stroke="#ff8a5a" stroke-width="3" stroke-linecap="round"/><path d="M126 26l4.5 6.5L126 39l-4.5-6.5z" fill="#ffd27a"/><rect y="70" width="160" height="20" fill="#241a30"/><path d="M14 70V52h14v18M36 70V46h15v24M108 70V48h15v22M131 70V55h14v15" fill="#2c3656"/><path d="M64 70l8-11h16l8 11z" fill="#5a4a3a"/><circle cx="72" cy="57" r="4.5" fill="#9aa4b0"/><rect x="8" y="8" width="62" height="16" rx="8" fill="#161622"/><text x="39" y="19.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" font-weight="800" fill="#fff">CLASSIC</text></svg>
+            <h2 class="pp-mode-title">Classic</h2>
+            <p class="pp-mode-text">The original defence: 10 interceptors per base, faster waves, splitting warheads.</p>
+            <button id="btn-classic" class="pp-btn primary" type="button">Defend</button>
+          </article>
+          <article class="pp-mode">
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid meet" viewBox="0 0 160 90" aria-hidden="true"><rect width="160" height="90" fill="#0a0d24"/><circle cx="88" cy="28" r="14" fill="#ffd27a"/><path d="M8 0l30 34M52 0l14 22M104 0l-6 16M150 0l-26 32M126 0l-12 20" stroke="#ff6a3d" stroke-width="3" stroke-linecap="round"/><path d="M42 30l4.5 6.5L42 43l-4.5-6.5zM118 28l4.5 6.5L118 41l-4.5-6.5z" fill="#ffd27a"/><rect y="70" width="160" height="20" fill="#1c1426"/><path d="M14 70V52h14v18M36 70V46h15v24M108 70V48h15v22M131 70V55h14v15" fill="#232c4a"/><path d="M64 70l8-11h16l8 11z" fill="#4a3c2e"/><circle cx="72" cy="57" r="4.5" fill="#9aa4b0"/><rect x="8" y="8" width="44" height="16" rx="8" fill="#161622"/><text x="30" y="19.5" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" font-weight="800" fill="#fff">×1.5</text></svg>
+            <h2 class="pp-mode-title">Onslaught ×1.5</h2>
+            <p class="pp-mode-text">Faster, denser waves and more splitters — score and a half again.</p>
+            <button id="btn-onslaught" class="pp-btn primary" type="button">Defend</button>
+          </article>
+        </div>
+        <p id="record" class="pp-start-foot"></p>
+      </div>
+    </section>
+
+    <div id="overlay" class="pp-overlay hidden">
+      <div class="pp-panel" role="dialog" aria-labelledby="ov-name">
+        <div class="pp-head">
+          <svg class="pp-icon" viewBox="0 0 100 100" aria-hidden="true"><use href="#i-city"/></svg>
+          <div id="ov-title" class="pp-eyebrow"></div>
+          <h1 id="ov-name" class="pp-title">City Shield</h1>
+        </div>
+        <p id="ov-text" class="pp-text"></p>
+        <div id="actions" class="pp-actions">
+          <button id="ov-primary" class="pp-btn primary" type="button">Resume</button>
+          <button id="ov-secondary" class="pp-btn" type="button">Main menu</button>
+        </div>
       </div>
     </div>
   </main>
 
-  <!-- Percorsi SEMPRE relativi: il gioco viene pubblicato in /<nome-repo>/play/ -->
-  <script>window.PP_INFO = {"howToPlay": "Tap or click in the sky to fire an interceptor at that spot. Its explosion destroys missiles that fly into it. Protect your cities and bases until the wave ends. You score for every missile stopped, plus a bonus for surviving cities and leftover ammo.", "controls": [{"input": "Tap / Click", "action": "Fire an interceptor at that point"}, {"input": "Space", "action": "Fire at the mouse pointer"}, {"input": "Esc / P", "action": "Pause"}], "tips": ["Aim ahead of the missiles, not at them.", "One well-placed blast can stop a whole group of missiles.", "Save some ammo for the end of the wave, when the fastest missiles arrive.", "The middle base fires the fastest interceptors."]};</script>
-  <script src="kit.js"></script>
-  <script src="art.js"></script>
   <script src="game.js"></script>
 </body>
 </html>
