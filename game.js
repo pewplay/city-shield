@@ -12,6 +12,12 @@
  * splitter missiles so they differ by shape too, crosshair showing
  * the blast radius, keyboard crosshair, chain counter, fixed-step
  * simulation, pause truly frozen and automatic in background.
+ * Rifacimento: zero bars — mode panel top-left, big score board
+ * top-centre, red fullscreen top-right also in the menu (hidden
+ * where unsupported/refused, Esc leaves fullscreen without pausing),
+ * dusk menu/panels in the game's indigo/amber colours, distant
+ * skyline, street lamps and a road along the ground. Tap/click
+ * fires directly, so no touch buttons. Gameplay unchanged.
  */
 (function () {
   'use strict';
@@ -64,7 +70,10 @@
   var ctx = canvas.getContext('2d');
   var $ = function (id) { return document.getElementById(id); };
   var ui = {
-    corner: $('corner'), btnPause: $('btn-pause'), btnSound: $('btn-sound'),
+    btnFs: $('btn-fullscreen'), btnPause: $('btn-pause'), btnSound: $('btn-sound'),
+    hudMode: $('hud-mode'), hudModeName: $('hud-mode-name'), hudModeSub: $('hud-mode-sub'),
+    scoreboard: $('scoreboard'), sbScore: $('sb-score'), sbCities: $('sb-cities'),
+    sbAmmo: $('sb-ammo'), sbBest: $('sb-best'),
     sr: $('sr-status'), start: $('start'), record: $('record'),
     overlay: $('overlay'), ovTitle: $('ov-title'), ovName: $('ov-name'),
     ovText: $('ov-text'), ovPrimary: $('ov-primary'), ovSecondary: $('ov-secondary')
@@ -123,6 +132,39 @@
     ui.btnSound.setAttribute('aria-pressed', Snd.muted ? 'false' : 'true');
     ui.btnSound.setAttribute('aria-label', Snd.muted ? 'Sound off' : 'Sound on');
   }
+
+  /* HUD in the DOM: mode top-left, big score top-centre. No pills. */
+  var hudCache = '';
+  function syncHud() {
+    var inGame = state !== 'menu';
+    ui.hudMode.classList.toggle('hidden', !inGame);
+    ui.scoreboard.classList.toggle('hidden', !inGame);
+    ui.btnPause.classList.toggle('hidden', !inGame);
+    if (!inGame) { hudCache = ''; return; }
+    var key = [mode, wave, score, citiesAlive(), ammoLeft(), bests[mode]].join('|');
+    if (key === hudCache) return;
+    hudCache = key;
+    ui.hudModeName.textContent = conf().label;
+    ui.hudModeSub.textContent = 'Wave ' + wave + ' · ' + citiesAlive() + ' cities standing';
+    ui.sbScore.textContent = score;
+    ui.sbCities.textContent = citiesAlive() + '/6';
+    ui.sbAmmo.textContent = ammoLeft();
+    ui.sbBest.textContent = Math.max(bests[mode], score);
+  }
+
+  /* Fullscreen: red button inside the game, also in the menu.
+     iPhone Safari has no element fullscreen: button hidden.
+     If the request is refused (iframe without allowfullscreen) hide it. */
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsSupported() {
+    var el = document.documentElement;
+    return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+              (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+  function syncFs() { ui.btnFs.setAttribute('aria-label', fsElement() ? 'Exit fullscreen' : 'Enter fullscreen'); }
+  if (!fsSupported()) ui.btnFs.classList.add('hidden');
+  document.addEventListener('fullscreenchange', syncFs);
+  document.addEventListener('webkitfullscreenchange', syncFs);
 
   /* State */
   var state = 'menu'; // menu | playing | paused | over
@@ -199,7 +241,7 @@
     state = 'playing';
     ui.start.classList.add('hidden');
     ui.overlay.classList.add('hidden');
-    ui.corner.classList.remove('hidden');
+    syncHud();
     announce(conf().label + ' defence started. Tap the sky to launch interceptors, aim ahead of the missiles.');
   }
   function toMenu() {
@@ -214,8 +256,8 @@
     boom(geo.W * 0.45, geo.H * 0.32, conf().blast * geo.u, false);
     booms[0].t = 0.4;
     ui.overlay.classList.add('hidden');
-    ui.corner.classList.add('hidden');
     ui.start.classList.remove('hidden');
+    syncHud();
     refreshRecord();
   }
   function refreshRecord() {
@@ -498,12 +540,14 @@
     return isDark() ? {
       sky: ['#050817', '#141a3e', '#3a2650'], hill: '#1a1326', ground: '#3a2c30',
       bld: ['#2c3656', '#151a2e'], win: '#ffd77a', win2: '#9fd0ff',
-      ruin: '#2a2224', mound: '#5a4a3a', hud: '#ffffff', hudDim: 'rgba(255,255,255,.78)',
+      ruin: '#2a2224', mound: '#5a4a3a', far: '#232a52', road: '#241c2c',
+      hud: '#ffffff', hudDim: 'rgba(255,255,255,.78)',
       vig: 0.4, star: 1
     } : {
       sky: ['#a8c2ec', '#cfd8f2', '#f2d8b8'], hill: '#7a6a8a', ground: '#6a5570',
       bld: ['#46538a', '#2e3860'], win: '#fff2b0', win2: '#d8ecff',
-      ruin: '#5a4a52', mound: '#7a6448', hud: '#1a2038', hudDim: 'rgba(26,32,56,.75)',
+      ruin: '#5a4a52', mound: '#7a6448', far: '#8a90b8', road: '#54445e',
+      hud: '#1a2038', hudDim: 'rgba(26,32,56,.75)',
       vig: 0.18, star: 0.25
     };
   }
@@ -597,6 +641,15 @@
       ctx.arc(mx + 7, my + 8, 4, 0, TAU);
       ctx.fill();
     }
+    // slow dusk clouds, thin bands catching the last light
+    ctx.fillStyle = isDark() ? 'rgba(120,110,180,.10)' : 'rgba(255,240,220,.28)';
+    [[0.16, 0.13, 95], [0.52, 0.08, 120], [0.68, 0.26, 80], [0.30, 0.32, 70]].forEach(function (cl) {
+      var cx2 = ((cl[0] + (reduced ? 0 : time * 0.0022)) % 1.15) * W - W * 0.07;
+      ctx.beginPath();
+      ctx.ellipse(cx2, cl[1] * H, cl[2] * geo.u, 6 * geo.u, 0, 0, TAU);
+      ctx.ellipse(cx2 + cl[2] * 0.4 * geo.u, cl[1] * H + 7 * geo.u, cl[2] * 0.6 * geo.u, 7 * geo.u, 0, 0, TAU);
+      ctx.fill();
+    });
     if (flash && !reduced) {
       ctx.fillStyle = 'rgba(255,120,60,' + (flash * 0.25).toFixed(3) + ')';
       ctx.fillRect(0, 0, W, H);
@@ -612,6 +665,46 @@
     ctx.fillRect(0, ground, W, H - ground);
     ctx.fillStyle = 'rgba(255,255,255,.14)';
     ctx.fillRect(0, ground, W, 2);
+    // distant skyline behind the six neighbourhoods
+    (function () {
+      var r = rng(99);
+      ctx.fillStyle = pal.far;
+      var fx = -10;
+      while (fx < W + 10) {
+        var fw = 26 + r() * 44, fh = 20 + r() * Math.min(48, H * 0.08, W * 0.1);
+        ctx.globalAlpha = 0.38;
+        ctx.fillRect(fx, ground - fh, fw, fh);
+        if (r() < 0.4) ctx.fillRect(fx + fw * 0.3, ground - fh - 8, fw * 0.4, 8);
+        ctx.globalAlpha = 0.5;
+        ctx.fillStyle = pal.win;
+        for (var wy2 = ground - fh + 6; wy2 < ground - 6; wy2 += 9) {
+          for (var wx2 = fx + 4; wx2 < fx + fw - 4; wx2 += 8) {
+            if (r() < 0.3) ctx.fillRect(wx2, wy2, 2, 2.5);
+          }
+        }
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = pal.far;
+        fx += fw + 3 + r() * 14;
+      }
+    })();
+    // the road the cities sleep along, with lamps between them
+    ctx.fillStyle = pal.road;
+    ctx.fillRect(0, ground + Math.max(34, (H - ground) * 0.55), W, H - ground);
+    ctx.fillStyle = 'rgba(255,220,150,.5)';
+    for (var dx = 8; dx < W; dx += 46) {
+      ctx.fillRect(dx, ground + Math.max(34, (H - ground) * 0.55) + 10, 22, 3);
+    }
+    for (var lx = W * 0.115; lx < W; lx += W * 0.09) {
+      var lg = ctx.createRadialGradient(lx, ground - 16, 0, lx, ground - 16, 22);
+      lg.addColorStop(0, 'rgba(255,205,120,.5)');
+      lg.addColorStop(1, 'rgba(255,205,120,0)');
+      ctx.fillStyle = lg;
+      ctx.beginPath(); ctx.arc(lx, ground - 16, 22, 0, TAU); ctx.fill();
+      ctx.strokeStyle = 'rgba(20,18,40,.75)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(lx, ground); ctx.lineTo(lx, ground - 16); ctx.stroke();
+      ctx.fillStyle = '#ffd98a';
+      ctx.beginPath(); ctx.arc(lx, ground - 17, 2.4, 0, TAU); ctx.fill();
+    }
 
     cities.forEach(function (c, ci) {
       skyline(geo.cityX[ci], ground, geo.cw, c.seed, c.alive, pal);
@@ -631,6 +724,21 @@
         ctx.stroke();
         return;
       }
+      // sandbags along the mound
+      ctx.fillStyle = 'rgba(0,0,0,.22)';
+      for (var sb2 = -2; sb2 <= 2; sb2++) {
+        ctx.beginPath();
+        ctx.ellipse(x + sb2 * 11, ground - 3, 6, 3.4, 0, 0, TAU);
+        ctx.fill();
+      }
+      // launcher tube leaning toward the crosshair
+      var la = state === 'playing' && cursor.seen
+        ? Math.atan2(cursor.y - (ground - 24), cursor.x - x) : -Math.PI / 2;
+      ctx.strokeStyle = '#6e7885'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x, ground - 24);
+      ctx.lineTo(x + Math.cos(la) * 15, ground - 24 + Math.sin(la) * 15);
+      ctx.stroke();
       ctx.fillStyle = '#9aa4b0';
       ctx.beginPath(); ctx.arc(x, ground - 24, 7, 0, TAU); ctx.fill();
       ctx.fillStyle = 'rgba(255,255,255,.5)';
@@ -751,17 +859,6 @@
     ctx.restore();
 
     if (state === 'playing' || state === 'paused' || state === 'over') {
-      ctx.textAlign = 'left';
-      ctx.font = '900 26px system-ui, sans-serif';
-      ctx.fillStyle = pal.hud;
-      ctx.shadowColor = isDark() ? 'rgba(0,0,0,.6)' : 'rgba(255,255,255,.6)';
-      ctx.shadowBlur = 6;
-      ctx.fillText(String(score), 14, 32);
-      ctx.font = '650 12.5px system-ui, sans-serif';
-      ctx.fillStyle = pal.hudDim;
-      ctx.fillText(conf().label + ' · Wave ' + wave + ' · ' + citiesAlive() +
-                   ' cities · best ' + Math.max(bests[mode], score), 14, 52);
-      ctx.shadowBlur = 0;
       if (banner) {
         var a = banner.t < 0.2 ? banner.t / 0.2
               : Math.max(0, 1 - (banner.t - 1.2) / 0.6);
@@ -769,14 +866,14 @@
         ctx.textAlign = 'center';
         ctx.font = '900 ' + Math.round(30 * geo.u + 8) + 'px system-ui, sans-serif';
         ctx.fillStyle = isDark() ? '#ffd27a' : '#b35a1e';
-        ctx.fillText(banner.text, W / 2, H * 0.3);
+        ctx.fillText(banner.text, W / 2, Math.max(H * 0.3, W < 640 ? 210 : 150));
         ctx.globalAlpha = 1;
       }
       if (state === 'playing' && wave === 1 && score === 0 && !auto) {
         ctx.textAlign = 'center';
         ctx.font = '700 15px system-ui, sans-serif';
         ctx.fillStyle = pal.hudDim;
-        ctx.fillText('Tap the sky — aim ahead of the missiles', W / 2, W < 520 ? 98 : 76);
+        ctx.fillText('Tap the sky — aim ahead of the missiles', W / 2, W < 640 ? 168 : 132);
       }
     }
   }
@@ -804,6 +901,7 @@
       });
     }
     draw();
+    syncHud();
   }
 
   /* Input: every tap fires at once; keyboard moves the crosshair. */
@@ -827,6 +925,7 @@
   canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   window.addEventListener('keydown', function (e) {
     if (e.code === 'Escape' || e.code === 'KeyP') {
+      if (e.code === 'Escape' && fsElement()) return; // Esc exits fullscreen, no pause
       if (state === 'playing') pause();
       else if (state === 'paused') resume();
       return;
@@ -868,6 +967,18 @@
   ui.btnPause.addEventListener('click', function (e) {
     e.currentTarget.blur();
     if (state === 'playing') pause(); else if (state === 'paused') resume();
+  });
+  ui.btnFs.addEventListener('click', function (e) {
+    e.currentTarget.blur();
+    try {
+      var pr;
+      if (fsElement()) pr = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      else {
+        var el = document.documentElement;
+        pr = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen();
+      }
+      if (pr && pr.catch) pr.catch(function () { ui.btnFs.classList.add('hidden'); });
+    } catch (err) { ui.btnFs.classList.add('hidden'); }
   });
   ui.btnSound.addEventListener('click', function (e) {
     Snd.init(); Snd.setMuted(!Snd.muted); syncSoundBtn();
